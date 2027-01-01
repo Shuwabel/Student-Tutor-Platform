@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import OpeningMark from '@/components/catalog/OpeningMark'
 import { cn } from '@/lib/utils'
 
 /**
@@ -42,6 +43,7 @@ export default function CatalogCard({
   return href ? (
     <Link href={href} className={cn(base, 'transition-colors hover:border-primary focus-visible:outline-offset-4', className)}>
       {body}
+      <OpeningMark />
     </Link>
   ) : (
     <div className={cn(base, className)}>{body}</div>

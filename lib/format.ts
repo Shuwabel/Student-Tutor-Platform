@@ -17,3 +17,6 @@ export function dueLabel(iso: string, now: Date = new Date()): { text: string; o
 export const startsIn = (iso: string) => (isPast(parseISO(iso)) ? 'started' : `in ${formatDistanceToNowStrict(parseISO(iso))}`)
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** "1 course matches your filters", "2 courses match your filters". */
+export const matchCount = (n: number, noun: string) => `${plural(n, noun)} ${n === 1 ? 'matches' : 'match'} your filters`

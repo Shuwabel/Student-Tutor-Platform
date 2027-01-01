@@ -6,6 +6,24 @@ import { XIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
+/** Dialogs opened by a plain button have no trigger, so remember the opener and give focus back to it. */
+function useReturnFocus(onOpen?: (e: Event) => void, onClose?: (e: Event) => void) {
+  const opener = React.useRef<HTMLElement | null>(null)
+  return {
+    onOpenAutoFocus: (e: Event) => {
+      opener.current = document.activeElement as HTMLElement | null
+      onOpen?.(e)
+    },
+    onCloseAutoFocus: (e: Event) => {
+      onClose?.(e)
+      const el = opener.current
+      if (e.defaultPrevented || !el?.isConnected || el === document.body) return
+      e.preventDefault()
+      el.focus()
+    },
+  }
+}
+
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -50,10 +68,13 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const returnFocus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -64,6 +85,7 @@ function DialogContent({
           className,
         )}
         {...props}
+        {...returnFocus}
       >
         {children}
         {showCloseButton && (
@@ -140,4 +162,5 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  useReturnFocus,
 }

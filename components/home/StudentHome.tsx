@@ -51,7 +51,7 @@ export default function StudentHome({ user }: { user: User }) {
         <p className="callno mt-1 text-sm text-muted-foreground">{format(now, 'EEEE d MMMM yyyy')}</p>
       </header>
 
-      <section aria-label="Current course and what is due" className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <section aria-label="Current course, due work and live classes" className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         {current ? (
           <CatalogCard
             code={current.course.code}
@@ -84,8 +84,10 @@ export default function StudentHome({ user }: { user: User }) {
 
         <div className="space-y-3">
           <h2 className="text-xl font-bold">Due</h2>
-          {due.length === 0 && classes.length === 0 && (
-            <p className="rounded-md border border-dashed border-border bg-card p-4 text-muted-foreground">Nothing due and no live classes coming up.</p>
+          {due.length === 0 && (
+            <p className="rounded-md border border-dashed border-border bg-card p-4 text-muted-foreground">
+              {classes.length === 0 ? 'Nothing due and no live classes coming up.' : 'Nothing due.'}
+            </p>
           )}
           <ul className="space-y-2">
             {due.map((a) => {
@@ -105,6 +107,9 @@ export default function StudentHome({ user }: { user: User }) {
                 </li>
               )
             })}
+          </ul>
+          {classes.length > 0 && <h2 className="pt-3 text-xl font-bold">Live classes</h2>}
+          <ul className="space-y-2">
             {classes.map((l) => (
               <li key={l.id}>
                 <Link href="/live-classes" className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2 transition-colors hover:border-primary">
@@ -112,7 +117,7 @@ export default function StudentHome({ user }: { user: User }) {
                     <span className="block truncate font-semibold">{l.title}</span>
                     <span className="block text-sm text-muted-foreground">
                       <Video className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
-                      Live class, <span className="callno">{dayTime(l.startsAt)}</span>
+                      <span className="callno">{dayTime(l.startsAt)}</span>
                     </span>
                   </span>
                   <Stamp>{format(parseISO(l.startsAt), 'd MMM')}</Stamp>
@@ -153,7 +158,7 @@ export default function StudentHome({ user }: { user: User }) {
         )}
       </section>
 
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <section aria-labelledby="scores-h">
           <h2 id="scores-h" className="mb-3 text-xl font-bold">Recent quiz scores</h2>
           {scores.length === 0 ? (

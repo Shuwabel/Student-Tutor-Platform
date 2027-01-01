@@ -67,7 +67,7 @@ function Content() {
                   footer={
                     <div className="flex flex-wrap items-end justify-between gap-3">
                       <dl className="callno text-sm">
-                        <div>{c.hours} hours</div>
+                        <div>{plural(c.hours, 'hour')}</div>
                         <div>{c.score === undefined ? 'No quiz' : `Score ${c.score}%`}</div>
                       </dl>
                       <Stamp>Completed {shortDate(c.issuedAt)}</Stamp>

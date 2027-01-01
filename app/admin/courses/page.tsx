@@ -7,6 +7,7 @@ import AppShell from '@/components/shell/AppShell'
 import PageTitle from '@/components/catalog/PageTitle'
 import EmptyState from '@/components/catalog/EmptyState'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { plural } from '@/lib/format'
 import { useStore } from '@/lib/store'
@@ -37,7 +38,9 @@ function AllCourses() {
             <li key={c.id} className="grid items-center gap-3 px-4 py-3 md:grid-cols-[6rem_1fr_9rem_auto]">
               <span className="callno text-sm text-primary">{c.code}</span>
               <div className="min-w-0">
-                <p className="font-semibold">{c.title}</p>
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  {c.title} <Badge>{c.published ? 'Published' : 'Draft'}</Badge>
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {users.find((u) => u.id === c.tutorId)?.name ?? 'Unknown tutor'} &middot; {plural(counts.get(c.id) ?? 0, 'enrolment')}
                 </p>
@@ -45,13 +48,13 @@ function AllCourses() {
               <Button
                 variant={c.published ? 'secondary' : 'outline'}
                 className="h-11"
-                aria-pressed={c.published}
+                aria-label={c.published ? `Unpublish ${c.title}` : `Publish ${c.title}`}
                 onClick={() => {
                   setPublished(c.id, !c.published)
                   toast.success(c.published ? `${c.code} unpublished` : `${c.code} published`)
                 }}
               >
-                {c.published ? 'Published' : 'Draft'}
+                {c.published ? 'Unpublish' : 'Publish'}
               </Button>
               <Button variant="outline" className="h-11" onClick={() => setTarget(c)} aria-label={`Delete ${c.title}`}>
                 <Trash2 aria-hidden="true" /> Delete
@@ -60,7 +63,6 @@ function AllCourses() {
           ))}
         </ul>
       )}
-      <p className="mt-2 text-sm text-muted-foreground">The published button is a toggle: press it to switch between published and draft.</p>
 
       <ConfirmDialog
         open={!!target}

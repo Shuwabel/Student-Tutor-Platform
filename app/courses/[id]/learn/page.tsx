@@ -78,6 +78,7 @@ function Player() {
   const setLastLesson = useStore((s) => s.setLastLesson)
   const [stamped, setStamped] = useState<{ lessonId: string; date: string } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const finishBlock = useRef<HTMLElement>(null)
 
   const course = useMemo(() => courses.find((c) => c.id === id), [courses, id])
   const enrollment = useMemo(() => enrollments.find((e) => e.userId === user?.id && e.courseId === id), [enrollments, user?.id, id])
@@ -101,6 +102,22 @@ function Player() {
   }, [isStudent, enrolled, course, current, lastLessonId, setLastLesson])
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+
+  // Keep the lesson in the address, so finishing it does not swap in the next one before the stamp is seen.
+  const canRead = isStudent ? enrolled : canSee
+  const currentId = current?.id
+  const inAddress = Boolean(found)
+  useEffect(() => {
+    if (canRead && currentId && !inAddress) window.history.replaceState(null, '', `?lesson=${currentId}`)
+  }, [canRead, currentId, inAddress])
+
+  const allDone = isStudent && lessons.length > 0 && lessons.every((l) => enrollment?.completedLessons.includes(l.id))
+  const lastFinished = allDone && Boolean(current && !next && stamped?.lessonId === current.id)
+  useEffect(() => {
+    if (!lastFinished) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    finishBlock.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' })
+  }, [lastFinished])
 
   if (!course || !user || !canSee) {
     return (
@@ -161,7 +178,6 @@ function Player() {
   const done = new Set(enrollment?.completedLessons ?? [])
   const isDone = done.has(current.id)
   const percent = progressPercent(course, enrollment)
-  const allDone = isStudent && lessons.length > 0 && lessons.every((l) => done.has(l.id))
   const courseQuizzes = quizzes.filter((q) => q.courseId === course.id && q.published && q.questions.length > 0)
   const pending = courseQuizzes.filter((q) => !attempts.some((a) => a.userId === user.id && a.quizId === q.id && a.passed))
   const hasCertificate = certificates.some((c) => c.userId === user.id && c.courseId === course.id)
@@ -251,7 +267,7 @@ function Player() {
         <p className="sr-only" aria-live="polite">{showStamp ? 'Lesson marked complete' : ''}</p>
 
         {allDone && (
-          <section aria-labelledby="finish-h" className="mt-10 rounded-md border-2 border-brass bg-card p-5">
+          <section ref={finishBlock} aria-labelledby="finish-h" className="mt-10 rounded-md border-2 border-brass bg-card p-5">
             <h2 id="finish-h" className="text-xl font-bold">You have read every lesson</h2>
             {pending.length > 0 ? (
               <>
@@ -260,8 +276,8 @@ function Player() {
                 </p>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {pending.map((q) => (
-                    <li key={q.id}>
-                      <Button asChild className="min-h-11">
+                    <li key={q.id} className="max-w-full">
+                      <Button asChild className="h-auto min-h-11 max-w-full shrink whitespace-normal">
                         <Link href={`/assessments/${q.id}`}>Take: {q.title}</Link>
                       </Button>
                     </li>

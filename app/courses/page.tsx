@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import NativeSelect from '@/components/courses/NativeSelect'
 import { filterCourses, LEVELS } from '@/lib/courses'
-import { plural } from '@/lib/format'
+import { matchCount, plural } from '@/lib/format'
 import { progressPercent } from '@/lib/selectors'
 import { courseHours, lessonCount } from '@/lib/selectors'
 import { useCurrentUser, useStore } from '@/lib/store'
@@ -78,7 +78,7 @@ function Catalogue() {
       </form>
 
       <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-        {plural(results.length, 'course')} {filtering ? 'match your filters' : 'in the catalogue'}
+        {filtering ? matchCount(results.length, 'course') : `${plural(results.length, 'course')} in the catalogue`}
       </p>
 
       {results.length === 0 ? (

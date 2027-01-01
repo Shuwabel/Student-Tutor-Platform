@@ -18,6 +18,20 @@ export function secondsLeft(deadline: number, now: number): number {
   return Math.max(0, Math.ceil((deadline - now) / 1000))
 }
 
+/**
+ * How many history entries a running quiz sits above the page it started on:
+ * question 1 is 1, question 2 is 2, the review screen is one past the last question.
+ * The browser's Back then goes one question back.
+ */
+export function quizDepth(view: { index: number; review: boolean }, count: number): number {
+  return view.review ? count + 1 : view.index + 1
+}
+
+/** The screen that belongs to a depth; `at` starts at 1. */
+export function quizView(at: number, count: number): { index: number; review: boolean } {
+  return { index: Math.min(Math.max(at, 1), count) - 1, review: at > count }
+}
+
 export function bestScore(attempts: Pick<Attempt, 'score'>[]): number | null {
   return attempts.length ? Math.max(...attempts.map((a) => a.score)) : null
 }

@@ -8,8 +8,9 @@ import { toast } from 'sonner'
 import EmptyState from '@/components/catalog/EmptyState'
 import PageTitle from '@/components/catalog/PageTitle'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { plural } from '@/lib/format'
-import { formatClock, secondsLeft } from '@/lib/quiz'
+import { formatClock, quizDepth, quizView, secondsLeft } from '@/lib/quiz'
 import { useCurrentUser, useStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +22,19 @@ interface Session {
 }
 
 const keyFor = (quizId: string, userId: string) => `quiz-session:${quizId}:${userId}`
+
+/** The depth written on the current history entry; 0 on the page the quiz started on. */
+function entryDepth(quizId: string): number {
+  const state = window.history.state as { quizId?: string; quizAt?: number } | null
+  return state?.quizId === quizId ? (state.quizAt ?? 0) : 0
+}
+
+/** Adds entries up to `to`. Call it from a press, or the browser may skip them on Back. */
+function addEntries(quizId: string, to: number) {
+  for (let at = entryDepth(quizId) + 1; at <= to; at++) {
+    window.history.pushState({ quizId, quizAt: at }, '', window.location.pathname + window.location.search)
+  }
+}
 
 function readSession(key: string, count: number): Session | null {
   try {
@@ -48,16 +62,38 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
   const [loaded, setLoaded] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [announce, setAnnounce] = useState('')
+  const [leaving, setLeaving] = useState(false)
   const submitting = useRef(false)
+  const stayButton = useRef<HTMLButtonElement>(null)
   const announced = useRef(false)
   const count = quiz?.questions.length ?? 0
   const key = keyFor(quizId, user.id)
 
-  // Resume an in-progress attempt after a refresh.
+  // Resume an in-progress attempt after a refresh or a return from another page.
   useEffect(() => {
-    if (count > 0) setSession(readSession(key, count))
+    const saved = count > 0 ? readSession(key, count) : null
+    if (saved) {
+      const at = entryDepth(quizId)
+      setSession(at > 0 ? { ...saved, ...quizView(at, count) } : saved)
+      if (at === 0) addEntries(quizId, quizDepth(saved, count))
+    }
     setLoaded(true)
-  }, [key, count])
+  }, [key, count, quizId])
+
+  // The browser's Back goes one question back; from question 1 it asks first.
+  const running = !!session
+  useEffect(() => {
+    if (!running) return
+    const path = window.location.pathname
+    const onPop = () => {
+      if (submitting.current || window.location.pathname !== path || window.location.hash) return
+      const at = entryDepth(quizId)
+      setLeaving(at === 0)
+      if (at > 0) setSession((s) => (s ? { ...s, ...quizView(at, count) } : s))
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [running, quizId, count])
 
   // Persist every change.
   useEffect(() => {
@@ -89,13 +125,17 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
         return
       }
       if (auto) toast.message('Time is up, so your answers were submitted.')
-      router.replace(`/assessments/${quiz.id}/results?attempt=${attempt.id}`)
+      const showResults = () => router.replace(`/assessments/${quiz.id}/results?attempt=${attempt.id}`)
+      // Drop the question entries first, so Back from the results does not walk through them.
+      const depth = entryDepth(quiz.id)
+      if (depth === 0) return showResults()
+      window.addEventListener('popstate', () => setTimeout(showResults), { once: true })
+      window.history.go(-depth)
     },
     [session, quiz, submitAttempt, key, router],
   )
 
   // Countdown, one tick a second while a quiz is running.
-  const running = !!session
   useEffect(() => {
     if (!running) return
     setNow(Date.now())
@@ -173,6 +213,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
                 announced.current = false
                 setNow(Date.now())
                 setSession({ startedAt: Date.now(), answers: Array(count).fill(-1), index: 0, review: false })
+                addEntries(quiz.id, 1)
               }}
             >
               Start quiz
@@ -186,8 +227,47 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
     )
   }
 
-  const update = (patch: Partial<Session>) => setSession((s) => (s ? { ...s, ...patch } : s))
-  const setAnswer = (qi: number, value: number) => setSession((s) => (s ? { ...s, answers: s.answers.map((a, i) => (i === qi ? value : a)) } : s))
+  // Every screen change keeps the history as deep as the quiz: forward adds entries, backward steps out of them.
+  const show = (patch: Partial<Pick<Session, 'index' | 'review'>>) => {
+    const view = { index: session.index, review: session.review, ...patch }
+    const to = quizDepth(view, count)
+    const at = entryDepth(quiz.id)
+    setSession((s) => (s ? { ...s, ...view } : s))
+    if (to > at) addEntries(quiz.id, to)
+    else if (to < at) window.history.go(to - at)
+  }
+  const setAnswer = (qi: number, value: number) => {
+    // After a reload or a Back, a press lets the entries be added again.
+    addEntries(quiz.id, quizDepth(session, count))
+    setSession((s) => (s ? { ...s, answers: s.answers.map((a, i) => (i === qi ? value : a)) } : s))
+  }
+  const stay = () => {
+    setLeaving(false)
+    addEntries(quiz.id, quizDepth(session, count))
+  }
+  const leaveDialog = (
+    <Dialog open={leaving} onOpenChange={(open) => !open && stay()}>
+      <DialogContent
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          stayButton.current?.focus()
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Leave this quiz?</DialogTitle>
+          <DialogDescription>The clock keeps running. Your answers are kept until it reaches zero, then they are submitted.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" className="min-h-11" onClick={() => router.push('/assessments')}>
+            Leave quiz
+          </Button>
+          <Button ref={stayButton} className="min-h-11" onClick={stay}>
+            Stay
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
   const answered = session.answers.filter((a) => a >= 0).length
   const low = left <= 60
 
@@ -215,6 +295,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
     return (
       <>
         {live}
+        {leaveDialog}
         <PageTitle title="Review your answers" intro={quiz.title} action={clock} />
         <ol className="max-w-2xl divide-y divide-border rounded-md border border-border bg-card">
           {quiz.questions.map((q, i) => {
@@ -224,7 +305,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
                 <button
                   type="button"
                   className="flex min-h-14 w-full items-start gap-3 p-3 text-left hover:bg-accent"
-                  onClick={() => update({ review: false, index: i })}
+                  onClick={() => show({ review: false, index: i })}
                 >
                   <span className="callno w-8 shrink-0 text-sm">{i + 1}.</span>
                   <span className="min-w-0 flex-1">
@@ -243,7 +324,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
           {blank === 0 ? 'Every question has an answer.' : `${plural(blank, 'question')} still blank. Blank answers count as wrong.`}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="outline" className="min-h-11" onClick={() => update({ review: false })}>
+          <Button variant="outline" className="min-h-11" onClick={() => show({ review: false })}>
             <ArrowLeft /> Back to questions
           </Button>
           <Button className="min-h-11" onClick={() => finish(false)}>
@@ -272,6 +353,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
   return (
     <>
       {live}
+      {leaveDialog}
       <PageTitle title={quiz.title} intro={<span className="callno text-sm">{course.code}</span>} action={clock} />
       <div className="max-w-2xl">
         <div className="mb-1 flex items-baseline justify-between text-sm">
@@ -318,21 +400,21 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
         )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-          <Button variant="outline" className="min-h-11" disabled={session.index === 0} onClick={() => update({ index: session.index - 1 })}>
+          <Button variant="outline" className="min-h-11" disabled={session.index === 0} onClick={() => show({ index: session.index - 1 })}>
             <ArrowLeft /> Previous
           </Button>
           {last ? (
-            <Button className="min-h-11" onClick={() => update({ review: true })}>
+            <Button className="min-h-11" onClick={() => show({ review: true })}>
               Review answers
             </Button>
           ) : (
-            <Button className="min-h-11" onClick={() => update({ index: session.index + 1 })}>
+            <Button className="min-h-11" onClick={() => show({ index: session.index + 1 })}>
               Next <ArrowRight />
             </Button>
           )}
         </div>
         {!last && (
-          <Button variant="link" className="mt-2 min-h-11 px-0" onClick={() => update({ review: true })}>
+          <Button variant="link" className="mt-2 min-h-11 px-0" onClick={() => show({ review: true })}>
             Go to review
           </Button>
         )}

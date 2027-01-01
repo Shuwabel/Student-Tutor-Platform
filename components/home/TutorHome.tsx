@@ -59,7 +59,7 @@ export default function TutorHome({ user }: { user: User }) {
         </ul>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section aria-labelledby="teach-h">
           <h2 id="teach-h" className="mb-3 text-xl font-bold">Courses I teach</h2>
           {mine.length === 0 ? (

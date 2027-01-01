@@ -66,9 +66,9 @@ function Content() {
           <span className="callno text-sm text-primary">{course ? course.code : 'Open session'}</span>
           <span className="callno text-sm text-muted-foreground">{dayTime(liveClass.startsAt)}</span>
         </div>
-        <div className="grid gap-4 p-4 md:p-6">
+        <div className="grid grid-cols-1 gap-4 p-4 md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h1 className="text-3xl font-bold tracking-tight">{liveClass.title}</h1>
               <p className="mt-1 text-muted-foreground">
                 {tutor?.name ?? 'Tutor'} · {liveClass.durationMin} minutes{course ? ` · ${course.title}` : ''}

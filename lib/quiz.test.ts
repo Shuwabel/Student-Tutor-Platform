@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { averageScore, bestScore, formatClock, isHttpsUrl, moveItem, scoreAnswers, secondsLeft, validateQuestions } from './quiz'
+import { averageScore, bestScore, formatClock, isHttpsUrl, moveItem, quizDepth, quizView, scoreAnswers, secondsLeft, validateQuestions } from './quiz'
+import { matchCount } from './format'
 
 describe('quiz helpers', () => {
   it('scores answers and treats blanks as wrong', () => {
@@ -37,5 +38,26 @@ describe('quiz helpers', () => {
     const ok = { id: 'a', prompt: 'Q', options: ['a', 'b'], answerIndex: 0, explanation: '' }
     expect(validateQuestions([ok])).toEqual([])
     expect(validateQuestions([{ ...ok, options: ['a', ' '] }])).toHaveLength(1)
+  })
+})
+
+describe('quiz history depth', () => {
+  it('puts question 1 one step up and the review one past the last question', () => {
+    expect(quizDepth({ index: 0, review: false }, 5)).toBe(1)
+    expect(quizDepth({ index: 4, review: false }, 5)).toBe(5)
+    expect(quizDepth({ index: 2, review: true }, 5)).toBe(6)
+  })
+  it('turns a depth back into a screen', () => {
+    expect(quizView(3, 5)).toEqual({ index: 2, review: false })
+    expect(quizView(6, 5)).toEqual({ index: 4, review: true })
+    expect(quizView(0, 5)).toEqual({ index: 0, review: false })
+  })
+})
+
+describe('matchCount', () => {
+  it('agrees the verb with the number', () => {
+    expect(matchCount(1, 'course')).toBe('1 course matches your filters')
+    expect(matchCount(0, 'material')).toBe('0 materials match your filters')
+    expect(matchCount(2, 'course')).toBe('2 courses match your filters')
   })
 })

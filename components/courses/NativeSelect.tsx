@@ -5,7 +5,7 @@ export default function NativeSelect({ className, ...props }: React.ComponentPro
   return (
     <select
       className={cn(
-        'border-input dark:bg-input/30 h-11 w-full rounded-md border bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] md:text-sm',
+        'border-input dark:bg-input/30 h-11 w-full rounded-md border bg-transparent px-3 text-base shadow-xs md:text-sm',
         className,
       )}
       {...props}

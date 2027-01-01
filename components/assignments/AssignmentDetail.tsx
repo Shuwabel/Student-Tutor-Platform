@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowDownToLine, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import EmptyState from '@/components/catalog/EmptyState'
 import LessonBody from '@/components/catalog/LessonBody'
@@ -187,7 +187,7 @@ function StudentPanel({ assignment, courseCode, courseTitle, userId }: { assignm
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" className="min-h-11">
-              <ArrowDownToLine /> {sub ? 'Resubmit' : 'Submit'}
+              {sub ? 'Resubmit' : 'Submit'}
             </Button>
             {editing && (
               <Button
@@ -253,10 +253,10 @@ function TutorPanel({ assignment, courseCode, courseTitle }: { assignment: Assig
       {rows.length === 0 ? (
         <EmptyState title="No submissions yet">Students enrolled in this course can hand in work until you stop grading.</EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border bg-card">
-          <table className="w-full min-w-[640px] text-left">
+        <div className="rounded-md border border-border bg-card md:overflow-x-auto">
+          <table role="table" className="block w-full text-left md:table md:min-w-[640px]">
             <caption className="sr-only">Submissions for {assignment.title}</caption>
-            <thead>
+            <thead className="sr-only md:not-sr-only md:table-header-group">
               <tr className="border-b-2 border-brass text-sm">
                 <th scope="col" className="p-3">Student</th>
                 <th scope="col" className="p-3">Submitted</th>
@@ -264,7 +264,7 @@ function TutorPanel({ assignment, courseCode, courseTitle }: { assignment: Assig
                 <th scope="col" className="p-3">Grade</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block md:table-row-group">
               {rows.map((r) => (
                 <SubmissionRow key={r.id} sub={r} assignment={assignment} name={users.find((u) => u.id === r.userId)?.name ?? 'Removed student'} onGraded={() => focusNext(r.id)} />
               ))}
@@ -298,19 +298,20 @@ function SubmissionRow({ sub, assignment, name, onGraded }: { sub: Submission; a
   }
 
   return (
-    <tr id={`sub-${sub.id}`} className="scroll-mt-20 border-b border-border align-top last:border-0">
-      <th scope="row" className="p-3 font-bold">
+    <tr role="row" id={`sub-${sub.id}`} className="block scroll-mt-20 border-b border-border py-1 align-top last:border-0 md:table-row md:py-0">
+      <th role="rowheader" scope="row" className="block break-words px-3 pt-3 font-bold md:table-cell md:p-3">
         {name}
       </th>
-      <td className="p-3 text-sm">
+      <td role="cell" className="block px-3 pt-1 text-sm md:table-cell md:p-3">
+        <span className="md:hidden">Submitted </span>
         <span className="callno">{dayTime(sub.submittedAt)}</span>
         {late && <span className="block text-stamp">Late</span>}
       </td>
-      <td className="max-w-xs p-3 text-sm">
+      <td role="cell" className="block break-words px-3 pt-2 text-sm md:table-cell md:max-w-xs md:p-3">
         <p className="line-clamp-6 whitespace-pre-wrap">{sub.text}</p>
         <SafeLink href={sub.link} />
       </td>
-      <td className="p-3">
+      <td role="cell" className="block p-3 md:table-cell">
         <form onSubmit={save} noValidate className="grid min-w-52 gap-2">
           <div>
             <Label htmlFor={`grade-${sub.id}`} className="text-sm">

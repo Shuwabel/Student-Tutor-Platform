@@ -102,7 +102,7 @@ function CourseDetail() {
           )}
           {isStudent && enrollment && target && (
             <>
-              <Button asChild className="min-h-11">
+              <Button asChild className="h-auto min-h-11 max-w-full shrink whitespace-normal">
                 <Link href={`/courses/${course.id}/learn?lesson=${target.id}`}>{started ? 'Continue' : 'Start'}: {target.title}</Link>
               </Button>
               <Button variant="outline" className="min-h-11" onClick={() => setLeaving(true)}>
@@ -125,7 +125,7 @@ function CourseDetail() {
         {isStudent && enrollment && <ProgressRule className="mt-4 max-w-sm" percent={percent} />}
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-10">
           <section aria-labelledby="about-h">
             <h2 id="about-h" className="text-xl font-bold">About this course</h2>

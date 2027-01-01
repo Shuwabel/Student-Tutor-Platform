@@ -55,6 +55,7 @@ export default function AppShell({ children, roles, wide = false }: { children: 
   const allowed = !roles || roles.includes(user.role)
   const primary = items.filter((i) => i.primary)
   const secondary = items.filter((i) => !i.primary)
+  const inMore = secondary.some((i) => isActive(pathname, i.href))
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
@@ -177,7 +178,12 @@ export default function AppShell({ children, roles, wide = false }: { children: 
           )
         })}
         {secondary.length > 0 && (
-          <button type="button" onClick={() => setMore(true)} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold text-muted-foreground">
+          <button
+            type="button"
+            onClick={() => setMore(true)}
+            aria-current={inMore ? 'true' : undefined}
+            className={cn('flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold', inMore ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
+          >
             <Menu className="h-5 w-5" aria-hidden="true" />
             More
           </button>

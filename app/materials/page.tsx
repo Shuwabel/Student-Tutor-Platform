@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { shortDate } from '@/lib/format'
+import { matchCount, plural, shortDate } from '@/lib/format'
 import { KIND_LABEL, KINDS } from '@/lib/live'
 import { useCurrentUser, useStore } from '@/lib/store'
 import type { Material } from '@/lib/types'
@@ -105,8 +105,7 @@ function Content() {
       </div>
 
       <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-        {visible.length} {visible.length === 1 ? 'material' : 'materials'}
-        {filtered ? ' match your filters' : ' in the library'}
+        {filtered ? matchCount(visible.length, 'material') : `${plural(visible.length, 'material')} in the library`}
       </p>
 
       {visible.length === 0 ? (
