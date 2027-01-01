@@ -48,3 +48,7 @@ npm run build
 ## Deploy
 
 Import the repository on Vercel. No environment variables are needed.
+
+## Licence
+
+[MIT](LICENSE)
