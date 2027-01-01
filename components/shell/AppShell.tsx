@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import QuizTimeout from '@/components/quiz/QuizTimeout'
 import Brand from '@/components/shell/Brand'
 import { HOME, NAV } from '@/lib/nav'
 import { DEMO_ACCOUNTS } from '@/lib/seed'
@@ -59,6 +60,7 @@ export default function AppShell({ children, roles, wide = false }: { children: 
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
+      {user.role === 'student' && <QuizTimeout userId={user.id} />}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
         Skip to content
       </a>

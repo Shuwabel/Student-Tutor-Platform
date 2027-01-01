@@ -11,17 +11,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { plural } from '@/lib/format'
 import { formatClock, quizDepth, quizView, secondsLeft } from '@/lib/quiz'
+import { clearSession, deadlineOf, readSession, sessionKey, type QuizSession } from '@/lib/quizSession'
 import { useCurrentUser, useStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
-
-interface Session {
-  startedAt: number
-  answers: number[]
-  index: number
-  review: boolean
-}
-
-const keyFor = (quizId: string, userId: string) => `quiz-session:${quizId}:${userId}`
 
 /** The depth written on the current history entry; 0 on the page the quiz started on. */
 function entryDepth(quizId: string): number {
@@ -36,19 +28,6 @@ function addEntries(quizId: string, to: number) {
   }
 }
 
-function readSession(key: string, count: number): Session | null {
-  try {
-    const raw = sessionStorage.getItem(key)
-    if (!raw) return null
-    const s = JSON.parse(raw) as Session
-    if (typeof s.startedAt !== 'number' || !Array.isArray(s.answers)) return null
-    const answers = Array.from({ length: count }, (_, i) => (typeof s.answers[i] === 'number' ? s.answers[i] : -1))
-    return { startedAt: s.startedAt, answers, index: Math.min(Math.max(0, s.index || 0), count - 1), review: !!s.review }
-  } catch {
-    return null
-  }
-}
-
 export default function QuizTaker({ quizId }: { quizId: string }) {
   const user = useCurrentUser()!
   const quiz = useStore((s) => s.quizzes.find((q) => q.id === quizId))
@@ -58,7 +37,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
   const submitAttempt = useStore((s) => s.submitAttempt)
   const router = useRouter()
 
-  const [session, setSession] = useState<Session | null>(null)
+  const [session, setSession] = useState<QuizSession | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [announce, setAnnounce] = useState('')
@@ -67,7 +46,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
   const stayButton = useRef<HTMLButtonElement>(null)
   const announced = useRef(false)
   const count = quiz?.questions.length ?? 0
-  const key = keyFor(quizId, user.id)
+  const key = sessionKey(quizId, user.id)
 
   // Resume an in-progress attempt after a refresh or a return from another page.
   useEffect(() => {
@@ -105,7 +84,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
     }
   }, [session, loaded, key])
 
-  const deadline = session && quiz ? session.startedAt + quiz.minutes * 60_000 : 0
+  const deadline = session && quiz ? deadlineOf(session, quiz.minutes) : 0
   const left = session && quiz ? secondsLeft(deadline, now) : 0
 
   const finish = useCallback(
@@ -114,16 +93,12 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
       submitting.current = true
       const durationSec = Math.min(quiz.minutes * 60, Math.max(1, Math.round((Date.now() - session.startedAt) / 1000)))
       const attempt = submitAttempt({ quizId: quiz.id, answers: session.answers, durationSec })
-      try {
-        sessionStorage.removeItem(key)
-      } catch {
-        /* ignore */
-      }
       if (!attempt) {
         submitting.current = false
         toast.error('Your answers could not be saved. Try again.')
         return
       }
+      clearSession(key)
       if (auto) toast.message('Time is up, so your answers were submitted.')
       const showResults = () => router.replace(`/assessments/${quiz.id}/results?attempt=${attempt.id}`)
       // Drop the question entries first, so Back from the results does not walk through them.
@@ -228,7 +203,7 @@ export default function QuizTaker({ quizId }: { quizId: string }) {
   }
 
   // Every screen change keeps the history as deep as the quiz: forward adds entries, backward steps out of them.
-  const show = (patch: Partial<Pick<Session, 'index' | 'review'>>) => {
+  const show = (patch: Partial<Pick<QuizSession, 'index' | 'review'>>) => {
     const view = { index: session.index, review: session.review, ...patch }
     const to = quizDepth(view, count)
     const at = entryDepth(quiz.id)
